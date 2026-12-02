@@ -1,106 +1,146 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="dark">
+<!doctype html>
+<html lang="en" dir="ltr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ragxray · Zero-LLM Chunk &amp; Retrieval Debugger</title>
-  <meta name="description" content="Diagnose split Markdown tables, broken code fences, orphan headings, and BM25 vs trigram retrieval blind spots without calling an LLM." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet" />
-  <style>
-    :root { --bg:#120e0a; --surface:#1a1510; --surface2:#241d16; --border:#3b2e20; --text:#f6ecd9; --muted:#c9b99f; --accent:#f2b84b; --ok:#5fd6a0; --bad:#ff7a70; }
-    [data-theme="light"] { --bg:#faf4e6; --surface:#fffaf0; --surface2:#f2ead8; --border:#dccfae; --text:#2a1d12; --muted:#5a4631; --accent:#b8470a; --ok:#0b7a4f; --bad:#b42318; }
-    *{box-sizing:border-box}
-    body{margin:0;background:var(--bg);color:var(--text);font-family:"Vazirmatn",system-ui,sans-serif;line-height:1.7}
-    code,pre,textarea{font-family:"JetBrains Mono","Vazirmatn",monospace}
-    .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 64px}
-    header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:28px}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem}
-    .badge{font-size:.78rem;padding:3px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--border);color:var(--accent)}
-    .controls{display:flex;gap:8px;flex-wrap:wrap}
-    button,.btn{cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:7px 14px;border-radius:10px;font-family:inherit;font-size:.88rem;text-decoration:none}
-    .btn-primary{background:var(--accent);color:#120e0a;border-color:transparent;font-weight:800}
-    [data-theme="light"] .btn-primary{color:#fffaf0}
-    .hero,.lab{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:24px;margin-bottom:20px}
-    pre{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px;overflow-x:auto;font-size:.82rem;margin:0}
-    textarea{width:100%;min-height:160px;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:.82rem}
-    footer{margin-top:36px;color:var(--muted);font-size:.86rem;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
-    footer a{color:var(--accent)}
-  </style>
-<link rel="stylesheet" href="/assets/studio-mark.css"><script defer src="motion.js"></script></head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ragxray · Inspect RAG chunks and compare retrieval</title>
+  <meta name="description" content="Find fractured Markdown and compare BM25 with character-trigram retrieval. A local, open-source diagnostic lab for RAG pipelines.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ragxray · The Retrieval Observatory">
+  <meta property="og:description" content="Inspect RAG chunk boundaries and compare retrieval results in your browser.">
+  <meta property="og:image" content="https://mrzroot.github.io/ragxray/preview.jpg">
+  <meta property="og:image:alt" content="ragxray retrieval observatory home page">
+  <meta property="og:url" content="https://mrzroot.github.io/ragxray/">
+  <link rel="canonical" href="https://mrzroot.github.io/ragxray/">
+  <link rel="alternate" hreflang="en" href="https://mrzroot.github.io/ragxray/?lang=en">
+  <link rel="alternate" hreflang="fa" href="https://mrzroot.github.io/ragxray/?lang=fa">
+  <link rel="icon" href="aperture.svg" type="image/svg+xml">
+  <script src="preferences.js"></script>
+  <link rel="stylesheet" href="observatory.css">
+  <script type="module" src="observatory.mjs"></script>
+</head>
 <body>
-  <div class="wrap">
-    <header>
-      <div class="brand"><span>🩻 ragxray</span><span class="badge">v1.0.0 · MIT</span></div>
-      <div class="controls">
-        <button id="langBtn" type="button">فارسی / EN</button>
-        <button id="themeBtn" type="button">☀️ / 🌙</button>
-        <a class="btn" href="https://github.com/mrzroot/ragxray" target="_blank" rel="noopener">GitHub</a>
-        <a class="btn" href="https://mrzroot.github.io/">mrzroot</a>
-      </div>
-    </header>
-    <section class="hero">
-      <h1 data-i18n="title">Zero-LLM Chunk-Boundary &amp; Retrieval Debugger</h1>
-      <p style="color:var(--muted)" data-i18n="lead">Inspect RAG documents before embedding. Spot split Markdown tables, broken code fences, orphan headings, mid-word Persian/English cuts, and BM25 vs trigram blind spots.</p>
-      <pre><code>ragxray inspect docs/ --chunk-size 800 --overlap 100 --html report.html
-ragxray probe docs/ --query "تنظیمات کش" --json</code></pre>
-    </section>
-    <section class="lab">
-      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
-        <h2 style="margin:0" data-i18n="labTitle">Browser Chunk X-Ray (Size: <span id="szVal">110</span> chars)</h2>
-        <div style="display:flex;gap:10px;align-items:center">
-          <input id="sz" type="range" min="60" max="320" value="110" />
-          <button class="btn-primary" id="runBtn" type="button" data-i18n="runBtn">Inspect Chunks</button>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+  <header class="shell masthead">
+    <a class="brand" href="#main" dir="ltr"><img width="32" height="32" src="aperture.svg" alt="">ragxray<span>.</span></a>
+    <nav aria-label="Page" data-label="navigation">
+      <a href="#lab" data-i18n="labNav">Observatory</a>
+      <a href="#quickstart" data-i18n="quickNav">Quick start</a>
+    </nav>
+    <div class="preferences" hidden>
+      <button id="language" type="button" aria-label="نمایش به فارسی">فارسی</button>
+      <label class="sr-only" for="theme" data-i18n="themeLabel">Theme</label>
+      <select id="theme">
+        <option value="system" data-i18n="system">System</option>
+        <option value="light" data-i18n="light">Light</option>
+        <option value="dark" data-i18n="dark">Dark</option>
+      </select>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <section class="hero" aria-labelledby="title">
+      <div>
+        <p class="eyebrow" data-i18n="overline">Zero-LLM diagnostics for RAG</p>
+        <h1 id="title"><span data-i18n="title1">See where</span> <br><em data-i18n="title2">retrieval breaks.</em></h1>
+        <p class="intro" data-i18n="intro">Inspect the seams between chunks. Then see how two retrieval methods rank the same document.</p>
+        <div class="actions">
+          <a class="primary" href="#lab" data-i18n="start">Open the observatory</a>
+          <a href="https://github.com/mrzroot/ragxray" class="outline" data-i18n="source">View source</a>
         </div>
       </div>
-      <textarea id="docIn"></textarea>
-      <pre id="out" style="margin-top:12px"></pre>
+      <div class="exposure" aria-hidden="true">
+        <div class="target"><span></span><span></span><span></span><i></i></div>
+        <div class="plate p1"><b></b><b></b><b></b><b></b></div>
+        <div class="plate p2"><b></b><b></b><b></b><b></b></div>
+        <div class="plate p3"><b></b><b></b><b></b><b></b></div>
+      </div>
     </section>
-    <footer>
-      <span>ragxray v1.0.0 · <a href="https://github.com/mrzroot/ragxray/releases/tag/v1.0.0">Release v1.0.0</a></span>
-      <span>Built by <a href="https://mrzroot.github.io/">Mohammadreza Zare (mrzroot)</a></span>
-    </footer>
-  </div>
-  <script>
-    const I18N = {
-      en: { title: "Zero-LLM Chunk-Boundary & Retrieval Debugger", lead: "Inspect RAG documents before embedding. Spot split Markdown tables, broken code fences, orphan headings, mid-word Persian/English cuts, and BM25 vs trigram blind spots.", runBtn: "Inspect Chunks" },
-      fa: { title: "دیباگر بدون LLM برای مرز Chunkها و نقاط کور بازیابی در RAG", lead: "پیش از امبدینگ، شکستن جدول‌های Markdown، برش بلوک‌های کد، تیترهای یتیم، برش وسط کلمه فارسی/انگلیسی و نقاط کور BM25 را پیدا کنید.", runBtn: "تحلیل Chunkها" }
-    };
-    const SAMPLE = `# راهنمای پیکربندی\nجدول زیر تنظیمات پیش‌فرض را نشان می‌دهد:\n\n| Key | Value |\n|---|---|\n| timeout | 30s |\n| retries | 3 |\n\n## نمونه کد\n\`\`\`python\ndef connect():\n    return True\n\`\`\``;
-    document.getElementById("docIn").value = SAMPLE;
-    function inspect() {
-      const txt = document.getElementById("docIn").value;
-      const size = Number(document.getElementById("sz").value);
-      document.getElementById("szVal").textContent = size;
-      const step = Math.max(20, size - 15);
-      const chunks = [], issues = [];
-      for (let pos = 0, idx = 0; pos < txt.length; pos += step, idx++) {
-        const end = Math.min(txt.length, pos + size);
-        const t = txt.slice(pos, end);
-        chunks.push({ idx, len: t.length });
-        if ((t.match(/```/g) || []).length % 2 === 1) issues.push({ chunk: idx, kind: "split_code_block" });
-        if (/(?:^|\n)#{1,6}\s+[^\n]+$/.test(t.trimEnd())) issues.push({ chunk: idx, kind: "orphan_heading" });
-        if (end < txt.length && txt[end] && !/\s/.test(txt[end]) && !/\s/.test(txt[end - 1])) issues.push({ chunk: idx, kind: "mid_word_split" });
-        if (end >= txt.length) break;
-      }
-      document.getElementById("out").textContent = JSON.stringify({ chunks: chunks.length, issue_count: issues.length, issues }, null, 2);
-    }
-    document.getElementById("sz").addEventListener("input", inspect);
-    document.getElementById("runBtn").addEventListener("click", inspect);
-    let lang = "en";
-    document.getElementById("langBtn").addEventListener("click", () => {
-      lang = lang === "en" ? "fa" : "en";
-      document.documentElement.lang = lang;
-      document.documentElement.dir = lang === "fa" ? "rtl" : "ltr";
-      for (const el of document.querySelectorAll("[data-i18n]")) { const k = el.getAttribute("data-i18n"); if (I18N[lang][k]) el.textContent = I18N[lang][k]; }
-    });
-    document.getElementById("themeBtn").addEventListener("click", () => {
-      document.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
-    });
-    inspect();
-  </script>
 
+    <section id="lab" class="lab" aria-labelledby="lab-title">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow" data-i18n="browser">Interactive browser demo</p>
+          <h2 id="lab-title" data-i18n="lab">The retrieval observatory</h2>
+        </div>
+        <p data-i18n="privacy">Paste a short document or use the example. Analysis stays in this tab.</p>
+      </div>
+      <noscript><p>The observatory needs JavaScript. Use the CLI instructions below to analyze your own files.</p></noscript>
+      <div class="lab-grid" hidden>
+        <form id="scan" class="instrument">
+          <div class="field-head">
+            <label for="document" data-i18n="document">Source document</label>
+            <button id="example" type="button" data-i18n="example">Load example</button>
+          </div>
+          <textarea id="document" dir="auto" spellcheck="false" maxlength="6000" aria-describedby="document-help"></textarea>
+          <p id="document-help" class="field-help" data-i18n="limit">Up to 6,000 characters. Markdown or plain text.</p>
+          <div class="ranges">
+            <div><label for="size"><span data-i18n="size">Chunk size</span> <output id="size-value" for="size" dir="ltr">120</output></label><input id="size" type="range" min="80" max="500" value="120" step="10"></div>
+            <div><label for="overlap"><span data-i18n="overlap">Overlap</span> <output id="overlap-value" for="overlap" dir="ltr">20</output></label><input id="overlap" type="range" min="0" max="80" value="20" step="1"></div>
+          </div>
+          <button class="primary" type="submit" data-i18n="scan">Inspect document</button>
+        </form>
+        <div class="instrument observation">
+          <div class="field-head">
+            <h3 data-i18n="windows">Chunk exposures</h3>
+            <span id="scan-status" class="signal" role="status"></span>
+          </div>
+          <p id="scan-help" class="field-help" data-i18n="windowHint">Choose a chunk to see its text, offsets and detected fractures.</p>
+          <div id="scan-track" class="scan-track" aria-hidden="true"><span></span></div>
+          <div id="windows" class="windows" role="group" aria-label="Chunks" data-label="chunkList"></div>
+          <div id="inspection" class="inspection" aria-describedby="scan-help">
+            <p class="coordinates" id="coordinates" dir="ltr"></p>
+            <pre id="slice" dir="auto"></pre>
+            <ul id="issues" class="issues"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="probe" hidden>
+        <form id="probe-form" class="probe-form">
+          <div>
+            <h3 data-i18n="probe">Compare retrieval</h3>
+            <p class="field-help" data-i18n="probeHint">Try authentication retries. Exact terms and character fragments can surface different chunks.</p>
+          </div>
+          <div>
+            <label for="query" data-i18n="query">Search query</label>
+            <div class="query-controls">
+              <input id="query" type="search" maxlength="160" dir="auto" value="authentication retries">
+              <button class="primary" type="submit" data-i18n="compare">Compare</button>
+            </div>
+          </div>
+        </form>
+        <p id="probe-status" class="signal" role="status"></p>
+        <div class="rankings">
+          <section aria-labelledby="bm25-title">
+            <h4 id="bm25-title" dir="ltr">BM25</h4>
+            <p data-i18n="bm25Hint">Ranks using whole tokens and their frequency.</p>
+            <div id="bm25-output"></div>
+          </section>
+          <section aria-labelledby="trigram-title">
+            <h4 id="trigram-title" data-i18n="trigram">Character trigrams</h4>
+            <p data-i18n="trigramHint">Ranks using shared groups of three characters.</p>
+            <div id="trigram-output"></div>
+          </section>
+        </div>
+      </div>
+    </section>
 
+    <section id="quickstart" class="quick" aria-labelledby="quick-title">
+      <div>
+        <p class="eyebrow" data-i18n="cli">Python CLI</p>
+        <h2 id="quick-title" data-i18n="local">Inspect your own corpus.</h2>
+        <p data-i18n="cliInfo">Run on a document or directory. Export a standalone HTML report or compare the top matches as JSON.</p>
+        <a href="https://github.com/mrzroot/ragxray/releases/tag/v1.0.0" data-i18n="release">Release v1.0.0</a>
+      </div>
+      <pre dir="ltr" tabindex="0"><code>git clone https://github.com/mrzroot/ragxray.git
+cd ragxray
+python -m pip install .
+ragxray inspect docs/ --html report.html
+ragxray probe docs/ --query "authentication retries" --json</code></pre>
+    </section>
+  </main>
+  <footer class="shell footer">
+    <span dir="ltr">ragxray · MIT</span>
+    <a id="portfolio" href="https://mrzroot.github.io/" data-i18n="portfolio">Mohammadreza Zare · Portfolio</a>
+  </footer>
 </body>
 </html>
