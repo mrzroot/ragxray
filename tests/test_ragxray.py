@@ -1,8 +1,9 @@
 import json
 from pathlib import Path
 
+from ragxray.chunker import chunk_text
 from ragxray.cli import main
-from ragxray.diagnostics import inspect_path
+from ragxray.diagnostics import diagnose_chunks, inspect_path
 from ragxray.retriever import probe_path
 
 
@@ -52,3 +53,11 @@ def test_bm25_vs_trigram_probe_finds_persian_blind_spots(tmp_path: Path):
     res = probe_path(doc, query="میکروسرویسها", chunk_size=70, overlap=10, top_k=3)
     assert len(res["trigram_top"]) >= 1
     assert len(res["blind_spots"]["missed_by_bm25_found_by_trigram"]) >= 1
+
+
+def test_chunk_ending_with_space_is_not_a_mid_word_split():
+    text = "alpha beta gamma delta"
+    chunks = chunk_text(text, "t.txt", chunk_size=11, overlap=0)
+    assert chunks[0].text == "alpha beta "
+    kinds = [x["kind"] for x in diagnose_chunks(text, chunks) if x["chunk"] == 0]
+    assert kinds == ["mid_sentence_split"]

@@ -81,7 +81,7 @@ ragxray probe docs/ --query "تنظیمات کش" --json</code></pre>
         chunks.push({ idx, len: t.length });
         if ((t.match(/```/g) || []).length % 2 === 1) issues.push({ chunk: idx, kind: "split_code_block" });
         if (/(?:^|\n)#{1,6}\s+[^\n]+$/.test(t.trimEnd())) issues.push({ chunk: idx, kind: "orphan_heading" });
-        if (end < txt.length && txt[end] && !/\s/.test(txt[end])) issues.push({ chunk: idx, kind: "mid_word_split" });
+        if (end < txt.length && txt[end] && !/\s/.test(txt[end]) && !/\s/.test(txt[end - 1])) issues.push({ chunk: idx, kind: "mid_word_split" });
         if (end >= txt.length) break;
       }
       document.getElementById("out").textContent = JSON.stringify({ chunks: chunks.length, issue_count: issues.length, issues }, null, 2);

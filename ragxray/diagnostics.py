@@ -53,7 +53,7 @@ def diagnose_chunks(full_text: str, chunks: List[Chunk]) -> List[Dict[str, Any]]
             if tail and tail[-1] not in ".!?\n؟۔»\"')]}":
                 # Check if next char in document continues a word or sentence
                 nxt = full_text[ch.end : ch.end + 1]
-                if nxt and not nxt.isspace():
+                if nxt and not nxt.isspace() and not t[-1].isspace():
                     issues.append({"chunk": ch.index, "source": ch.source, "kind": "mid_word_split", "detail": "Chunk splits directly in the middle of a word."})
                 else:
                     issues.append({"chunk": ch.index, "source": ch.source, "kind": "mid_sentence_split", "detail": "Chunk ends mid-sentence before punctuation."})
