@@ -1,3 +1,5 @@
+<p align="center"><a href="https://mrzroot.github.io/ragxray/"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/mrz-banner-dark.svg"><img src=".github/assets/mrz-banner-light.svg" alt="ragxray (رگ‌ایکس‌ری): RAG chunk-boundary X-ray" width="100%"></picture></a></p>
+
 # ragxray (رگ‌اکس‌ری)
 
 > **دیباگر بدون نیاز به LLM برای تشخیص شکستن مرز Chunkها و نقاط کور بازیابی در پایپ‌لاین‌های RAG**
